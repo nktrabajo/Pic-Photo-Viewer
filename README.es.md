@@ -74,6 +74,14 @@ predeterminado», o `picphotoviewer --predeterminado`.
 Requiere Python 3.11+ y PySide6 de los repositorios de Debian (`apt` los instala solos).
 Probado en Debian 13 con GNOME 48 en X11. En Wayland no está probado.
 
+## Flameshot (opcional)
+
+El instalador también ofrece parchar [Flameshot](https://flameshot.org/) para que su botón
+«abrir con» abra la captura directo en PicPhotoViewer, sin preguntar con qué programa. Compila
+una copia de tu Flameshot en tu carpeta personal (el paquete de Debian no se toca) y vuelve
+solo al original cuando Debian actualiza Flameshot. Después: `picphotoviewer --parche-flameshot`
+/ `picphotoviewer --quitar-parche-flameshot`.
+
 ## Desinstalar
 
 ```bash

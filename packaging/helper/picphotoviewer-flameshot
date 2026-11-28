@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# ---------------------------------------------------------------------------
+# picphotoviewer-flameshot aplicar|quitar|estado
+#
+# Hace que el botón «abrir con» de Flameshot abra la captura directo en
+# PicPhotoViewer, sin la ventana que pregunta con qué programa. Flameshot no trae
+# esa opción, así que se compila una copia con un parche chico.
+#
+# Corre como EL USUARIO (no como root). Solo usa sudo para instalar lo que hace
+# falta para compilar, y al terminar quita exactamente lo que agregó.
+#
+# NO toca el paquete flameshot de Debian. Deja, todo en el HOME:
+#   ~/.local/share/picphotoviewer/flameshot/    el binario parchado y su versión
+#   ~/.local/bin/flameshot                      lanzador
+#   ~/.local/share/dbus-1/services/org.flameshot.Flameshot.service
+# El lanzador usa la copia SOLO si la versión del paquete sigue siendo la misma
+# con la que se compiló: si Debian actualiza Flameshot, se vuelve solo al original.
+# ---------------------------------------------------------------------------
+set -euo pipefail
+case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in es*) ES=1 ;; *) ES=0 ;; esac
+m() { if [ "$ES" = 1 ]; then echo "$1"; else echo "$2"; fi; }   # m "español" "english"
+morir() { m "$1" "$2" >&2; exit 1; }
+
+PARCHE="${PPV_PARCHE_FLAMESHOT:-/usr/share/picphotoviewer/flameshot/abrir-con-picphotoviewer.patch}"
+DATOS="${XDG_DATA_HOME:-$HOME/.local/share}"
+DIR="$DATOS/picphotoviewer/flameshot"
+LANZADOR="$HOME/.local/bin/flameshot"
+SERVICIO="$DATOS/dbus-1/services/org.flameshot.Flameshot.service"
+MARCA="PicPhotoViewer: lanzador de Flameshot"
+
+instalada() { dpkg-query -W -f='${db:Status-Status} ${Version}' flameshot 2>/dev/null | sed -n 's/^installed //p' || true; }
+nuestro()   { [ -f "$1" ] && grep -q "$MARCA" "$1"; }
+recargar_dbus() { busctl --user call org.freedesktop.DBus / org.freedesktop.DBus ReloadConfig >/dev/null 2>&1 || true; }
+
+estado() {  # 0 = aplicado y al día · 1 = no aplicado · 2 = Flameshot cambió de versión · 3 = no se puede acá
+  local v; v="$(instalada)"
+  [ -n "$v" ] && grep -qx 'ID=debian' /etc/os-release || return 3
+  [ -x "$DIR/flameshot" ] && nuestro "$LANZADOR" || return 1
+  [ "$(cat "$DIR/version" 2>/dev/null)" = "$v" ] || return 2
+}
+
+quitar() {
+  for f in "$LANZADOR" "$SERVICIO"; do if nuestro "$f"; then rm -f "$f"; fi; done
+  rm -rf "$DIR"
+  # «iniciar al arrancar» guarda la ruta del binario: devolverla a la de Debian
+  local a="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/Flameshot.desktop"
+  if [ -f "$a" ]; then sed -i "s|^Exec=$DIR/flameshot|Exec=/usr/bin/flameshot|" "$a"; fi
+  recargar_dbus
+  m "Flameshot volvió a ser el original." "Flameshot is back to the original one."
+}
+
+TMP=""; ANTES=""; NUEVOS=()
+paquetes() { dpkg-query -W -f='${db:Status-Status} ${binary:Package}\n' | sed -n 's/^installed //p' | sort; }
+anotar_nuevos() {  # justo después de instalar: lo que el usuario instale luego no cuenta
+  mapfile -t NUEVOS < <(comm -13 <(printf '%s\n' "$ANTES") <(paquetes))
+  ANTES=""
+}
+limpiar() {
+  local s=$?
+  trap - EXIT
+  if [ -n "$ANTES" ]; then anotar_nuevos; fi   # se cortó en plena instalación
+  if [ "${#NUEVOS[@]}" -gt 0 ]; then
+    m "Quitando los ${#NUEVOS[@]} paquetes que se instalaron para compilar…" "Removing the ${#NUEVOS[@]} packages installed for the build…"
+    # dpkg y no apt: si mientras tanto algo pasó a depender de uno, dpkg no lo
+    # quita; apt se llevaría también al que depende
+    sudo dpkg --purge "${NUEVOS[@]}" >/dev/null || \
+      m "Alguno no se pudo quitar: ${NUEVOS[*]}" "Some could not be removed: ${NUEVOS[*]}" >&2
+  fi
+  if [ -n "$TMP" ]; then rm -rf "$TMP"; fi
+  exit "$s"
+}
+
+aplicar() {
+  [ "$(id -u)" != 0 ] || morir "Ejecútalo como tu usuario, no como root." "Run it as your user, not as root."
+  [ -f "$PARCHE" ] || morir "Falta el parche: $PARCHE" "Patch not found: $PARCHE"
+  grep -qx 'ID=debian' /etc/os-release || morir "Por ahora el parche de Flameshot solo funciona en Debian." "For now the Flameshot patch only works on Debian."
+  local v fuente codename
+  v="$(instalada)"
+  [ -n "$v" ] || morir "Flameshot no está instalado con apt." "Flameshot is not installed through apt."
+  for f in "$LANZADOR" "$SERVICIO"; do
+    if [ -e "$f" ] || [ -L "$f" ]; then
+      nuestro "$f" || morir "Ya existe $f y no es de PicPhotoViewer: no se toca." "$f already exists and is not from PicPhotoViewer: leaving it alone."
+    fi
+  done
+  fuente="$(dpkg-query -W -f='${source:Version}' flameshot)"
+  codename="$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release)"
+
+  TMP="$(mktemp -d /var/tmp/ppv-flameshot-XXXXXX)"   # no /tmp: el árbol compilado es grande
+  chmod 755 "$TMP"
+  trap limpiar EXIT
+  trap 'exit 130' INT TERM
+
+  # fuentes con un apt propio (sin deb-src en el sistema); se valida la firma de Debian
+  m "Descargando el código de Flameshot $fuente…" "Downloading the Flameshot $fuente source…"
+  mkdir -p "$TMP/lists/partial" "$TMP/cache/archives/partial" "$TMP/src"
+  echo "deb-src [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://deb.debian.org/debian $codename main" > "$TMP/fuentes.list"
+  local o=(-qq -o "Dir::Etc::sourcelist=$TMP/fuentes.list" -o Dir::Etc::sourceparts=- -o "Dir::State::lists=$TMP/lists" -o "Dir::Cache=$TMP/cache" -o APT::Sandbox::User=)
+  apt-get "${o[@]}" update
+  (cd "$TMP/src" && apt-get "${o[@]}" source --download-only "flameshot=$fuente") || \
+    morir "Debian no tiene el código de la versión $fuente." "Debian does not have the source for version $fuente."
+
+  m "Instalando lo necesario para compilar (se quita al terminar)…" "Installing the build tools (removed when done)…"
+  ANTES="$(paquetes)"
+  sudo apt-get build-dep -y -qq --no-remove "$TMP"/src/flameshot_*.dsc </dev/null >/dev/null
+  anotar_nuevos
+
+  cd "$TMP/src"
+  dpkg-source -x flameshot_*.dsc arbol >/dev/null
+  cd arbol
+  patch -p1 --fuzz=0 --dry-run -s < "$PARCHE" >/dev/null || \
+    morir "El parche no sirve para esta versión de Flameshot ($fuente)." "The patch does not apply to this Flameshot version ($fuente)."
+  patch -p1 --fuzz=0 -s < "$PARCHE"
+  m "Compilando (unos minutos)…" "Building (a few minutes)…"
+  if ! DEB_BUILD_OPTIONS="nocheck parallel=$(nproc)" debian/rules build >"$TMP/build.log" 2>&1; then
+    tail -20 "$TMP/build.log" >&2
+    morir "Falló la compilación; Flameshot queda como estaba." "Build failed; Flameshot is unchanged."
+  fi
+  local bin; bin="$(find . -path '*obj-*/src/flameshot' -type f -perm -u+x | head -1)"
+  [ -n "$bin" ] || morir "No apareció el binario compilado." "The built binary was not found."
+  QT_QPA_PLATFORM=offscreen "$bin" --version >/dev/null 2>&1 || morir "El binario compilado no arranca." "The built binary does not start."
+
+  mkdir -p "$DIR" "$(dirname "$LANZADOR")" "$(dirname "$SERVICIO")"
+  rm -f "$DIR/version"
+  install -m 755 "$bin" "$DIR/flameshot.nuevo"
+  strip "$DIR/flameshot.nuevo" 2>/dev/null || true
+  mv -f "$DIR/flameshot.nuevo" "$DIR/flameshot"
+  echo "$v" > "$DIR/version"
+  cat > "$LANZADOR" <<FIN
+#!/bin/sh
+# $MARCA. Se quita con: picphotoviewer --quitar-parche-flameshot
+D='$DIR'
+if [ -x "\$D/flameshot" ] && [ -x /usr/bin/picphotoviewer ] && \\
+   [ "\$(dpkg-query -W -f='\${Version}' flameshot 2>/dev/null)" = "\$(cat "\$D/version" 2>/dev/null)" ]; then
+  exec "\$D/flameshot" "\$@"
+fi
+exec /usr/bin/flameshot "\$@"
+FIN
+  chmod 755 "$LANZADOR"
+  cat > "$SERVICIO" <<FIN
+# $MARCA
+[D-BUS Service]
+Name=org.flameshot.Flameshot
+Exec=$LANZADOR
+FIN
+  recargar_dbus
+  m "Listo: el botón «abrir con» de Flameshot abre PicPhotoViewer." "Done: Flameshot's “open with” button opens PicPhotoViewer."
+  case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) m "Cierra la sesión y vuelve a entrar para que se use." "Log out and back in for it to take effect." ;;
+  esac
+  if pgrep -u "$(id -u)" -x flameshot >/dev/null 2>&1; then
+    m "El ícono de Flameshot de la bandeja usa el original hasta que lo cierres o vuelvas a iniciar sesión." \
+      "The Flameshot tray icon keeps using the original until you quit it or log in again."
+  fi
+}
+
+case "${1:-}" in
+  aplicar) aplicar ;;
+  quitar)  quitar ;;
+  estado)  estado ;;
+  *) echo "uso: picphotoviewer-flameshot aplicar|quitar|estado" >&2; exit 2 ;;
+esac

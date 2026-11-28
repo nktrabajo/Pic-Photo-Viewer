@@ -1,0 +1,33 @@
+--- a/src/tools/launcher/applaunchertool.cpp
++++ b/src/tools/launcher/applaunchertool.cpp
+@@ -3,6 +3,10 @@
+ 
+ #include "applaunchertool.h"
+ #include "applauncherwidget.h"
++#include "src/utils/filenamehandler.h"
++#include <QDir>
++#include <QProcess>
++#include <QStandardPaths>
+ 
+ AppLauncher::AppLauncher(QObject* parent)
+   : AbstractActionTool(parent)
+@@ -46,6 +50,19 @@
+ void AppLauncher::pressed(CaptureContext& context)
+ {
+     capture = context.selectedScreenshotArea();
++    // PicPhotoViewer: open the capture right away instead of asking which
++    // program to use. If anything fails, fall through to the original dialog.
++    const QString viewer =
++      QStandardPaths::findExecutable(QStringLiteral("picphotoviewer"));
++    if (!viewer.isEmpty()) {
++        const QString file =
++          FileNameHandler().properScreenshotPath(QDir::tempPath(), "png");
++        if (capture.save(file) && QProcess::startDetached(viewer, { file })) {
++            emit requestAction(REQ_CAPTURE_DONE_OK);
++            emit requestAction(REQ_CLOSE_GUI);
++            return;
++        }
++    }
+     emit requestAction(REQ_CAPTURE_DONE_OK);
+     emit requestAction(REQ_ADD_EXTERNAL_WIDGETS);
+     emit requestAction(REQ_CLOSE_GUI);

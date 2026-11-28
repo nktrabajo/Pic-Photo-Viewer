@@ -76,6 +76,13 @@ sudo apt update && sudo apt install picphotoviewer
 Either way, new versions arrive with `sudo apt upgrade` (the package ships the repository
 definition), and the viewer also tells you when one is out.
 
+**Flameshot** (optional): the one-line installer also offers to patch
+[Flameshot](https://flameshot.org/) so its “open with” button opens the capture straight in
+PicPhotoViewer instead of asking which program to use. It builds a copy of your Flameshot in
+your home (the Debian package is not touched) and goes back to the original by itself when
+Debian upgrades Flameshot. Later: `picphotoviewer --parche-flameshot` /
+`picphotoviewer --quitar-parche-flameshot`.
+
 To make it the default image viewer later: ▼ menu → “Make default image viewer”, or
 `picphotoviewer --predeterminado`.
 

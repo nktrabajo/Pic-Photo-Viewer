@@ -29,6 +29,10 @@ DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/picphotoviewer"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/picphotoviewer"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/picphotoviewer"
 
+# 0. el parche de Flameshot (antes del paquete, que es el que trae el ayudante)
+FLAM=/usr/libexec/picphotoviewer/picphotoviewer-flameshot
+if [ -x "$FLAM" ] && [ -d "$DATOS/flameshot" ]; then "$FLAM" quitar || true; fi
+
 # 1. el paquete
 if dpkg -s picphotoviewer >/dev/null 2>&1; then
   m "Desinstalando el paquete (se restaura el fondo de inicio de sesión original si se cambió)…" "Removing the package (the original login screen background is restored if it was changed)…"

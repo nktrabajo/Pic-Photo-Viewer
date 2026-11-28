@@ -20,6 +20,18 @@ info "fondo: $(gsettings get org.gnome.desktop.background picture-uri 2>/dev/nul
 command -v xrandr >/dev/null && xrandr --listmonitors 2>/dev/null | sed 's/^/    /'
 info "visor predeterminado para JPEG: $(xdg-mime query default image/jpeg 2>/dev/null)"
 
+echo "Flameshot"
+FLAM=/usr/libexec/picphotoviewer/picphotoviewer-flameshot
+if [ -x "$FLAM" ]; then
+  EST=0; "$FLAM" estado || EST=$?
+  case $EST in
+    0) ok "parche aplicado" ;;
+    1) info "sin parche" ;;
+    2) mal "el parche es de otra versión de Flameshot (se usa el original)" ;;
+    *) info "no aplica (sin Flameshot de apt o no es Debian)" ;;
+  esac
+else info "esta versión no trae el parche"; fi
+
 echo "GDM"
 T=/usr/share/gnome-shell/gnome-shell-theme.gresource
 if [ -f "$T" ]; then

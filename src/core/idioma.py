@@ -83,6 +83,9 @@ EN = {
         "restore the original login screen background",
     "usar PicPhotoViewer como visor de imágenes predeterminado (sin ventana)":
         "make PicPhotoViewer the default image viewer (no window)",
+    "que el botón «abrir con» de Flameshot abra la captura en PicPhotoViewer":
+        "make Flameshot's “open with” button open the capture in PicPhotoViewer",
+    "devolver el Flameshot original": "go back to the original Flameshot",
     "mostrar la versión y salir": "show the version and exit",
     "No se pudo: {error}": "Could not do it: {error}",
     "PicPhotoViewer es ahora el visor de imágenes predeterminado.":

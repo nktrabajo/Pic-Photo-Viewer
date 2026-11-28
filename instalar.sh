@@ -60,6 +60,22 @@ if [[ ! "$RESP" =~ ^[nN] ]]; then
 else
   m "No se asociaron. El visor lo va a ofrecer la primera vez que lo abras." "Not set as default. The viewer will offer it the first time you open it."
 fi
+
+# Flameshot (opcional): su botón «abrir con» siempre pregunta con qué programa y no
+# trae opción para evitarlo. Es por usuario y hay que compilar, por eso va acá y no
+# en el .deb. Sin terminal, o si no se contesta que sí, no se aplica.
+FLAM=/usr/libexec/picphotoviewer/picphotoviewer-flameshot
+if [ -x "$FLAM" ] && [ -r /dev/tty ]; then
+  EST=0; "$FLAM" estado || EST=$?
+  if [ "$EST" = 1 ] || [ "$EST" = 2 ]; then   # 1 = sin parche · 2 = Flameshot cambió de versión
+    echo
+    RESP="n"
+    read -r -p "$(m "¿Aplicar el parche a Flameshot para que «abrir con» use siempre PicPhotoViewer? Descarga y compila unos minutos; el paquete de Debian no se toca. [s/N] " "Patch Flameshot so “open with” always uses PicPhotoViewer? Downloads and builds for a few minutes; the Debian package is not touched. [y/N] ")" RESP </dev/tty || RESP="n"
+    if [[ "$RESP" =~ ^[sSyY] ]]; then
+      "$FLAM" aplicar </dev/null || m "No se aplicó el parche; PicPhotoViewer quedó instalado igual." "The patch was not applied; PicPhotoViewer is installed anyway."
+    fi
+  fi
+fi
 echo
 m "Listo. Clic derecho en una foto → «Abrir con PicPhotoViewer»." "Done. Right-click a photo → “Open With PicPhotoViewer”."
 m "Las próximas versiones llegan con «sudo apt upgrade»." "Future versions arrive with “sudo apt upgrade”."

@@ -38,7 +38,9 @@ EOF
 chmod 755 "$P/usr/bin/picphotoviewer"
 
 install -m 755 "$RAIZ/packaging/helper/picphotoviewer-gdm" "$RAIZ/packaging/helper/picphotoviewer-instalar" \
-  "$P/usr/libexec/picphotoviewer/"
+  "$RAIZ/packaging/helper/picphotoviewer-flameshot" "$P/usr/libexec/picphotoviewer/"
+install -d "$P/usr/share/picphotoviewer/flameshot"
+install -m 644 "$RAIZ/packaging/flameshot/abrir-con-picphotoviewer.patch" "$P/usr/share/picphotoviewer/flameshot/"
 install -m 644 "$RAIZ/packaging/picphotoviewer.desktop" "$P/usr/share/applications/"
 # ícono: un PNG por tamaño del tema hicolor, desde assets/picphotoviewer.png (1024×1024,
 # lo genera tools/preparar_icono.py a partir del original del usuario)

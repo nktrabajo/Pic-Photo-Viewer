@@ -43,6 +43,9 @@ anota lo propio de PicPhotoViewer.
        Al cierre (2026-11-22) su equipo ya tiene instalada la 0.2.2 (`dpkg -s`) y no reportó
        nada. Cierre de sesión: pruebas completas (120 + 34×2, `lintian`, `desktop-file-validate`,
        `bash -n`) sin fallas; nota de Obsidian al día.
+4d. [ ] **v0.3.0**: parche opcional de Flameshot (3.15) — LISTO EN DEV 2026-11-28, **sin commit
+       ni publicar**. Falta: commit y `./tools/publicar_release.sh`; y que el usuario lo pruebe
+       en su equipo.
 5. [ ] **Promoción** (lo hace el usuario; plan conversado 2026-11-08): alta en AlternativeTo como alternativa a Picasa Photo Viewer; post con el GIF
        en r/linux, r/debian, r/gnome; escribir a It's FOSS / OMG! Ubuntu / Linuxiac.
        Antes de anunciar en Ubuntu, probarlo en una VM (¿trae PySide6 en sus repos?).
@@ -361,6 +364,36 @@ zoom, arrastre, copiar e imprimir siguen igual, sin un camino aparte para las an
   arrancar (5 fallas), no arrancar desde la caché (6), no detener al cambiar (1 — al
   principio no se detectaba y se agregó el caso), no pausar (1).
 
+### 3.15 Parche de Flameshot (2026-11-28, pedido del usuario — v0.3.0, EN DEV)
+
+El botón «abrir con» de Flameshot 12.1 siempre muestra su ventana de aplicaciones; no mira el
+visor predeterminado ni tiene opción. `packaging/flameshot/abrir-con-picphotoviewer.patch`
+cambia `AppLauncher::pressed()`: guarda la captura en `/tmp` y abre `picphotoviewer`; si no
+está o falla, sigue con la ventana original.
+
+- `packaging/helper/picphotoviewer-flameshot aplicar|quitar|estado` corre **como el usuario**:
+  baja la fuente de Debian de la misma versión con un apt propio (sin `deb-src` en el sistema,
+  firma del índice validada), `sudo apt-get build-dep --no-remove`, parcha, compila con
+  `debian/rules build` y quita con `dpkg --purge` **solo** los paquetes que agregó.
+- El paquete `flameshot` no se toca: copia en `~/.local/share/picphotoviewer/flameshot/`,
+  lanzador `~/.local/bin/flameshot` (gana por PATH) y servicio D-Bus de usuario. No pisa un
+  lanzador ajeno. Si cambia la versión del paquete, el lanzador usa el original solo; hay que
+  volver a aplicar.
+- `instalar.sh` pregunta (por defecto **No**) solo si Flameshot está por apt, es Debian y no
+  está ya aplicado. También `picphotoviewer --parche-flameshot` / `--quitar-parche-flameshot`.
+  `desinstalar.sh` lo quita. El `.deb` no pregunta: corre como root y esto es por usuario.
+- **Diagnóstico equivocado, corregido**: primero se creyó que el botón usaba
+  `showOpenWithMenu` (`openwithprogram.cpp`); nadie la llama. Es `AppLauncher::widget()`.
+- **Probado** (contenedor Debian 13 con Xvfb, `.deb` instalado con apt): original → sale la
+  ventana y el visor no se llama; parchado → 0 ventanas, visor llamado con un PNG y
+  `flameshot gui` termina; con otra versión → vuelve al original; tras compilar (2 min, 124
+  paquetes temporales) la lista de paquetes queda idéntica; `dpkg -V flameshot` limpio. La
+  pregunta de `instalar.sh` con una terminal simulada y ayudante falso (7 casos). 7
+  comprobaciones nuevas en `prueba_todo.py`, vistas fallar (`nuestro()` sin mirar la marca).
+- **NO verificado**: en la sesión real del usuario, Wayland, Flameshot 13 (Qt6), Ubuntu (se
+  rechaza a propósito), `instalar.sh` entero contra una release, servicio D-Bus de usuario en
+  una sesión real. El demonio ya abierto (bandeja) usa el original hasta cerrarlo.
+
 ### 3.7 Logs (2026-11-08)
 
 `~/Logs/PicPhotoViewer-<fecha>.txt` como el estándar, pero solo se registran **acciones**
@@ -392,7 +425,8 @@ src/fondos/dialogo.py           diagrama de pantallas
 src/fondos/gdm.py               lado usuario del fondo de GDM
 src/actualizar/github.py        consulta, descarga y verificación de releases
 src/actualizar/ui.py            el aviso «¿actualizar?»
-packaging/helper/               los 2 ayudantes root (gdm, instalar)
+packaging/helper/               los 2 ayudantes root (gdm, instalar) y el de Flameshot (como usuario, 3.15)
+packaging/flameshot/            el parche de Flameshot (3.15)
 packaging/debian/               control.in, postinst, prerm, postrm, triggers, changelog, copyright
 packaging/polkit/               acciones de pkexec
 packaging/nautilus/             extensión del menú contextual
@@ -407,12 +441,12 @@ tools/dibujar_icono.py          dibuja el ícono y la vista previa social
 tools/capturas_readme.py        capturas del README sin pantalla
 tools/publicar_apt.sh           repositorio APT firmado en gh-pages (3.11)
 packaging/apt/                  .sources, clave pública e index.html del repositorio APT
-tools/pruebas/                  prueba_todo.py (120) y prueba_visor.py (34 × 2 idiomas)
+tools/pruebas/                  prueba_todo.py (127) y prueba_visor.py (34 × 2 idiomas)
 ```
 
 ## Cómo se verificó (2026-11-08)
 
-- **`tools/pruebas/prueba_todo.py` — 120 comprobaciones, 0 fallas** (53 en la v0.1.0; +11 de la asociación en la v0.1.3; +45 de idiomas, 3.10; +11 de RAW, 3.13): orden y
+- **`tools/pruebas/prueba_todo.py` — 127 comprobaciones, 0 fallas** (53 en la v0.1.0; +11 de la asociación en la v0.1.3; +45 de idiomas, 3.10; +11 de RAW, 3.13; +7 de Flameshot, 3.15): orden y
   formatos; `.picasa.ini` (conserva claves de Picasa, borra secciones vacías, sin permiso
   falla); composición píxel por píxel con **la disposición real de los 4 monitores de dev**
   (rellenar, ajustar, centrar, extendida sobre 2 pantallas); `aplicar()` con gsettings falso
@@ -506,6 +540,7 @@ Probado en seco con HOME, gsettings y dpkg falsos.
 4. [x] 2026-11-08 — D1 y D2 resueltos; releases v0.1.0 a v0.1.3.
 5. [x] 2026-11-08 — v0.2.0: ícono propio, inglés, README con capturas, repositorio APT.
 6. [x] 2026-11-08 — v0.2.1: RAW rápidos con el JPEG incrustado.
+8. [ ] v0.3.0: parche de Flameshot (3.15), listo en dev 2026-11-28, sin publicar.
 7. [x] 2026-11-21 — v0.2.2: GIF y WebP animados, publicada.
 
 ## Bugs encontrados y corregidos

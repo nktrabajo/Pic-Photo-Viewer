@@ -463,6 +463,56 @@ if os.path.isfile(real) and shutil.which("glib-compile-resources"):
 else:
     print("  (sin tema de gnome-shell en esta máquina: no se probó)")
 
+# ---------------------------------------------------------------- parche de Flameshot
+# (la compilación real se probó en un contenedor; acá, el ayudante con dpkg falso)
+fl = os.path.join(TMP, "flam")
+os.makedirs(os.path.join(fl, "bin"))
+os.makedirs(os.path.join(fl, "home"))
+
+
+def dpkg_falso(version):
+    with open(os.path.join(fl, "bin", "dpkg-query"), "w") as f:
+        f.write("#!/bin/sh\n" + (f"echo 'installed {version}'\n" if version else "exit 1\n"))
+    os.chmod(f.name, 0o755)
+
+
+def flam(orden):
+    env = {"PATH": os.path.join(fl, "bin") + ":/usr/bin:/bin", "HOME": os.path.join(fl, "home"), "LANG": "es_CR.UTF-8",
+           "PPV_PARCHE_FLAMESHOT": os.path.join(RAIZ_PROY, "packaging", "flameshot", "abrir-con-picphotoviewer.patch")}
+    return subprocess.run(["bash", os.path.join(RAIZ_PROY, "packaging", "helper", "picphotoviewer-flameshot"), orden],
+                          capture_output=True, text=True, env=env)
+
+
+def escribir(ruta, texto, modo=0o755):
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, "w") as f:
+        f.write(texto)
+    os.chmod(ruta, modo)
+
+
+fl_bin = os.path.join(fl, "home", ".local/share/picphotoviewer/flameshot/flameshot")
+fl_ver = os.path.join(os.path.dirname(fl_bin), "version")
+fl_lanz = os.path.join(fl, "home", ".local/bin/flameshot")
+dpkg_falso("")
+check("flameshot: sin paquete no aplica", flam("estado").returncode == 3)
+dpkg_falso("1.0-1")
+if "ID=debian\n" in open("/etc/os-release").read():
+    check("flameshot: sin parche", flam("estado").returncode == 1)
+    escribir(fl_lanz, "#!/bin/sh\necho ajeno\n")
+    r = flam("aplicar")
+    check("flameshot: lanzador ajeno, no se pisa", r.returncode == 1 and "no se toca" in r.stderr
+          and "ajeno" in open(fl_lanz).read(), r.stderr)
+    flam("quitar")
+    check("flameshot: quitar no borra un lanzador ajeno", os.path.isfile(fl_lanz))
+    escribir(fl_lanz, "#!/bin/sh\n# PicPhotoViewer: lanzador de Flameshot\n")
+    escribir(fl_bin, "#!/bin/sh\n")
+    escribir(fl_ver, "1.0-1\n", 0o644)
+    check("flameshot: aplicado", flam("estado").returncode == 0)
+    dpkg_falso("1.1-1")
+    check("flameshot: cambió de versión", flam("estado").returncode == 2)
+    flam("quitar")
+    check("flameshot: quitar borra lo nuestro", not os.path.exists(fl_lanz) and not os.path.exists(fl_bin))
+
 # ---------------------------------------------------------------- idiomas (3.10)
 print("idiomas")
 import ast  # noqa: E402

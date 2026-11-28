@@ -4,6 +4,8 @@
     picphotoviewer --fondo IMAGEN        ventana de pantallas para el fondo de escritorio
     picphotoviewer --fondo-gdm IMAGEN    fondo de la pantalla de inicio de sesión
     picphotoviewer --restaurar-gdm       devuelve el fondo de inicio de sesión original
+    picphotoviewer --parche-flameshot    el botón «abrir con» de Flameshot abre PicPhotoViewer
+    picphotoviewer --quitar-parche-flameshot
     picphotoviewer --version
 
 Las opciones --fondo* son las que usa el menú contextual de Nautilus.
@@ -75,6 +77,10 @@ def main(argv=None):
                     help=tr("devolver el fondo original de la pantalla de inicio de sesión"))
     ap.add_argument("--predeterminado", action="store_true",
                     help=tr("usar PicPhotoViewer como visor de imágenes predeterminado (sin ventana)"))
+    ap.add_argument("--parche-flameshot", action="store_true",
+                    help=tr("que el botón «abrir con» de Flameshot abra la captura en PicPhotoViewer"))
+    ap.add_argument("--quitar-parche-flameshot", action="store_true",
+                    help=tr("devolver el Flameshot original"))
     ap.add_argument("--version", action="store_true", help=tr("mostrar la versión y salir"))
     a = ap.parse_args(argv)
     log = get_logger()
@@ -82,6 +88,14 @@ def main(argv=None):
     if a.version:
         print(config.version())
         return 0
+
+    if a.parche_flameshot or a.quitar_parche_flameshot:
+        ayudante = "/usr/libexec/picphotoviewer/picphotoviewer-flameshot"
+        try:
+            return subprocess.call([ayudante, "aplicar" if a.parche_flameshot else "quitar"])
+        except OSError as e:
+            print(tr("No se pudo: {error}", error=e), file=sys.stderr)
+            return 1
 
     if a.predeterminado:
         from visor import acciones

@@ -1,3 +1,13 @@
+picphotoviewer (0.3.0) unstable; urgency=low
+
+  * Optional Flameshot patch: its "open with" button opens the capture
+    straight in PicPhotoViewer. Offered by instalar.sh; also
+    `picphotoviewer --parche-flameshot` / `--quitar-parche-flameshot`.
+    Built in the user's home; the flameshot package is not modified.
+  * Parche opcional para que Flameshot abra la captura en PicPhotoViewer.
+
+ -- Neils Karlson <nktrabajo@gmail.com>  Sat, 28 Nov 2026 13:30:00 -0600
+
 picphotoviewer (0.2.2) unstable; urgency=low
 
   * Animated images now play: GIF and animated WebP (and the other animated
