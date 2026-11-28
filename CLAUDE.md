@@ -43,9 +43,9 @@ anota lo propio de PicPhotoViewer.
        Al cierre (2026-11-22) su equipo ya tiene instalada la 0.2.2 (`dpkg -s`) y no reportó
        nada. Cierre de sesión: pruebas completas (120 + 34×2, `lintian`, `desktop-file-validate`,
        `bash -n`) sin fallas; nota de Obsidian al día.
-4d. [ ] **v0.3.0**: parche opcional de Flameshot (3.15) — LISTO EN DEV 2026-11-28, **sin commit
-       ni publicar**. Falta: commit y `./tools/publicar_release.sh`; y que el usuario lo pruebe
-       en su equipo.
+4d. [x] ~~**v0.3.0**: parche opcional de Flameshot (3.15)~~ — publicada 2026-11-28 por Claude, a
+       pedido del usuario. Verificado desde afuera: API, `.deb` + SHA256. **El usuario no lo
+       había probado en su sesión antes de publicar.**
 5. [ ] **Promoción** (lo hace el usuario; plan conversado 2026-11-08): alta en AlternativeTo como alternativa a Picasa Photo Viewer; post con el GIF
        en r/linux, r/debian, r/gnome; escribir a It's FOSS / OMG! Ubuntu / Linuxiac.
        Antes de anunciar en Ubuntu, probarlo en una VM (¿trae PySide6 en sus repos?).
@@ -364,7 +364,7 @@ zoom, arrastre, copiar e imprimir siguen igual, sin un camino aparte para las an
   arrancar (5 fallas), no arrancar desde la caché (6), no detener al cambiar (1 — al
   principio no se detectaba y se agregó el caso), no pausar (1).
 
-### 3.15 Parche de Flameshot (2026-11-28, pedido del usuario — v0.3.0, EN DEV)
+### 3.15 Parche de Flameshot (2026-11-28, pedido del usuario — v0.3.0, PUBLICADA 2026-11-28)
 
 El botón «abrir con» de Flameshot 12.1 siempre muestra su ventana de aplicaciones; no mira el
 visor predeterminado ni tiene opción. `packaging/flameshot/abrir-con-picphotoviewer.patch`
@@ -540,7 +540,7 @@ Probado en seco con HOME, gsettings y dpkg falsos.
 4. [x] 2026-11-08 — D1 y D2 resueltos; releases v0.1.0 a v0.1.3.
 5. [x] 2026-11-08 — v0.2.0: ícono propio, inglés, README con capturas, repositorio APT.
 6. [x] 2026-11-08 — v0.2.1: RAW rápidos con el JPEG incrustado.
-8. [ ] v0.3.0: parche de Flameshot (3.15), listo en dev 2026-11-28, sin publicar.
+8. [x] 2026-11-28 — v0.3.0: parche de Flameshot (3.15), publicada.
 7. [x] 2026-11-21 — v0.2.2: GIF y WebP animados, publicada.
 
 ## Bugs encontrados y corregidos
