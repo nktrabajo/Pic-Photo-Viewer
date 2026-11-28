@@ -1,30 +1,5 @@
 Package: picphotoviewer
 Architecture: all
-Version: 0.2.1
-Priority: optional
-Section: graphics
-Maintainer: Neils Karlson <nktrabajo@gmail.com>
-Installed-Size: 340
-Depends: python3 (>= 3.11), python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets, python3-pyside6.qtprintsupport, python3-pil, exiftran, libglib2.0-bin, pkexec, xdg-utils
-Recommends: qt6-image-formats-plugins, qt6-translations-l10n, python3-nautilus, libnotify-bin, xclip
-Filename: pool/main/p/picphotoviewer/picphotoviewer_0.2.1_all.deb
-Size: 151452
-MD5sum: b1b147fe70ccb199eb494d0ca84c113d
-SHA1: f27a6df68e0fbdfb2aebb808ee5e45b28dae6c8d
-SHA256: 1a0697852d7f2563418a36f480ec0e1578c9ef5cc8fed21abf4763378f8c2844
-SHA512: 5c246be6af7a8279032d0c495db47080291ea22bea7c26070d3b663bec9e26d16cbc5340250c1d800055e090e295cbf4f1af0b30e0767ed3ae36f1e1328dcb72
-Homepage: https://github.com/nktrabajo/Pic-Photo-Viewer
-Description: photo viewer that opens over the desktop, Picasa style
- PicPhotoViewer shows a photo over a translucent layer on top of the desktop,
- with a filmstrip of the folder and a toolbar: zoom, slideshow, lossless
- rotation, stars compatible with .picasa.ini, print, copy and trash.
- .
- From the viewer or from the Nautilus context menu it can set a photo as the
- desktop background on one, several or all monitors (with a diagram of the
- real monitor layout), and as the GDM login screen background.
-
-Package: picphotoviewer
-Architecture: all
 Version: 0.2.2
 Priority: optional
 Section: graphics
@@ -63,6 +38,31 @@ MD5sum: d853c120d83c4a4f5f0045af8d085f5a
 SHA1: 26a8efb389d06761b38530b561d0d4ec3530ed0b
 SHA256: 623887f791ce76edbf6bac983be9ec43d60bce5e8e8de232ea6d826db9eeb3eb
 SHA512: 3da5364886f6c254ee0b3caab008dec040b2d4fceb2f1d799f7c78ef37a70628883e62545a74aca5748c0ff6f355d62555436bbd33f4d394770c11776abdea95
+Homepage: https://github.com/nktrabajo/Pic-Photo-Viewer
+Description: photo viewer that opens over the desktop, Picasa style
+ PicPhotoViewer shows a photo over a translucent layer on top of the desktop,
+ with a filmstrip of the folder and a toolbar: zoom, slideshow, lossless
+ rotation, stars compatible with .picasa.ini, print, copy and trash.
+ .
+ From the viewer or from the Nautilus context menu it can set a photo as the
+ desktop background on one, several or all monitors (with a diagram of the
+ real monitor layout), and as the GDM login screen background.
+
+Package: picphotoviewer
+Architecture: all
+Version: 0.3.1
+Priority: optional
+Section: graphics
+Maintainer: Neils Karlson <nktrabajo@gmail.com>
+Installed-Size: 368
+Depends: python3 (>= 3.11), python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets, python3-pyside6.qtprintsupport, python3-pil, exiftran, libglib2.0-bin, pkexec, xdg-utils
+Recommends: qt6-image-formats-plugins, qt6-translations-l10n, python3-nautilus, libnotify-bin, xclip
+Filename: pool/main/p/picphotoviewer/picphotoviewer_0.3.1_all.deb
+Size: 158400
+MD5sum: f99b457315afadfed1ca725f8df2bfe5
+SHA1: 6dd33871749e68c902d8724076bc4c354e2e265f
+SHA256: f49e4f278d8bd58f5a0042f9a3d3c91ac28b2f2916918aececda2846976d9331
+SHA512: 832e9aaee980d36ff5c22e8dc46102f90ae25f188ef4d3a5fd4aa7da8c38829cdd3a8748952989dacdc669562bde1e501df29ab608cc9100325a146232b095c8
 Homepage: https://github.com/nktrabajo/Pic-Photo-Viewer
 Description: photo viewer that opens over the desktop, Picasa style
  PicPhotoViewer shows a photo over a translucent layer on top of the desktop,
