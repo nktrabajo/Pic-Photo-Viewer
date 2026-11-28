@@ -1,0 +1,50 @@
+#!/bin/bash -p
+# ---------------------------------------------------------------------------
+# picphotoviewer-flameshot-deps <flameshot_X.dsc> — corre como ROOT (pkexec o sudo).
+#
+# Instala lo necesario para compilar Flameshot, escribe LISTO y se queda esperando
+# a que le cierren la entrada estándar; entonces quita EXACTAMENTE los paquetes que
+# agregó. Es un solo proceso para pedir la contraseña una sola vez, y porque si
+# quien lo llamó muere, la entrada se cierra y limpia igual.
+#
+# Solo acepta un .dsc de flameshot, copiado antes a un directorio de root.
+# ---------------------------------------------------------------------------
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C DEBIAN_FRONTEND=noninteractive
+morir() { echo "picphotoviewer-flameshot-deps: $1" >&2; exit 1; }
+[ "$#" = 1 ] || morir "uso: picphotoviewer-flameshot-deps <flameshot.dsc>"
+[ "$(id -u)" = 0 ] || morir "tiene que correr como root (pkexec)"
+[ -f "$1" ] && [ ! -L "$1" ] && [[ "$1" == *.dsc ]] || morir "no es un .dsc: $1"
+
+D="$(mktemp -d /var/tmp/ppv-flameshot-root-XXXXXX)"
+chmod 755 "$D"
+ANTES=""; NUEVOS=()
+paquetes() { dpkg-query -W -f='${db:Status-Status} ${binary:Package}\n' | sed -n 's/^installed //p' | sort; }
+anotar_nuevos() {  # justo después de instalar: lo que el usuario instale luego no cuenta
+  mapfile -t NUEVOS < <(comm -13 <(printf '%s\n' "$ANTES") <(paquetes))
+  ANTES=""
+}
+limpiar() {
+  local s=$?
+  trap - EXIT
+  trap '' INT TERM HUP
+  if [ -n "$ANTES" ]; then anotar_nuevos; fi   # se cortó en plena instalación
+  if [ "${#NUEVOS[@]}" -gt 0 ]; then
+    # dpkg y no apt: si mientras tanto algo pasó a depender de uno, dpkg no lo
+    # quita; apt se llevaría también al que depende
+    dpkg --purge "${NUEVOS[@]}" </dev/null >/dev/null || echo "no se pudo quitar alguno de: ${NUEVOS[*]}" >&2
+  fi
+  rm -rf "$D"
+  exit "$s"
+}
+trap limpiar EXIT
+trap 'exit 130' INT TERM HUP
+
+cp -- "$1" "$D/flameshot.dsc"
+chmod 644 "$D/flameshot.dsc"
+[ "$(sed -n 's/^Source: *//p' "$D/flameshot.dsc")" = flameshot ] || morir "no es la fuente de flameshot"
+ANTES="$(paquetes)"
+apt-get build-dep -y -qq --no-remove -o DPkg::Lock::Timeout=120 "$D/flameshot.dsc" </dev/null >/dev/null
+anotar_nuevos
+echo LISTO
+cat >/dev/null   # hasta que cierren la entrada

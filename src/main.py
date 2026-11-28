@@ -81,12 +81,25 @@ def main(argv=None):
                     help=tr("que el botón «abrir con» de Flameshot abra la captura en PicPhotoViewer"))
     ap.add_argument("--quitar-parche-flameshot", action="store_true",
                     help=tr("devolver el Flameshot original"))
+    ap.add_argument("--grafico", action="store_true", help=argparse.SUPPRESS)  # lo usa el visor
     ap.add_argument("--version", action="store_true", help=tr("mostrar la versión y salir"))
     a = ap.parse_args(argv)
     log = get_logger()
 
     if a.version:
         print(config.version())
+        return 0
+
+    if a.parche_flameshot and a.grafico:
+        from core import flameshot
+        error = flameshot.aplicar_grafico(_notificar)
+        if error:
+            app = _app()
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.warning(None, "PicPhotoViewer", tr(
+                "No se aplicó el parche de Flameshot; sigue como estaba.\n{error}\n\n"
+                "Para intentarlo de nuevo: picphotoviewer --parche-flameshot", error=error))
+            return 1
         return 0
 
     if a.parche_flameshot or a.quitar_parche_flameshot:
@@ -178,7 +191,19 @@ def main(argv=None):
                 v.preguntar_predeterminado()
         except RuntimeError:
             pass
+
+    def _flameshot():
+        try:
+            if not v.isVisible():
+                return
+            if QApplication.activeModalWidget() is not None:
+                QTimer.singleShot(2000, _flameshot)  # no encimar dos preguntas
+                return
+            v.preguntar_flameshot()
+        except RuntimeError:
+            pass
     QTimer.singleShot(700, _predeterminado)
+    QTimer.singleShot(1500, _flameshot)
     QTimer.singleShot(3000, _buscar)
     return app.exec()
 

@@ -1,3 +1,12 @@
+picphotoviewer (0.3.1) unstable; urgency=low
+
+  * The viewer offers the Flameshot patch once, if Flameshot is installed
+    without it, and applies it in the background (one password prompt).
+    Asks again, once, each time a Flameshot upgrade leaves the patch behind.
+  * El visor ofrece una sola vez el parche de Flameshot y lo aplica solo.
+
+ -- Neils Karlson <nktrabajo@gmail.com>  Sat, 28 Nov 2026 14:30:00 -0600
+
 picphotoviewer (0.3.0) unstable; urgency=low
 
   * Optional Flameshot patch: its "open with" button opens the capture

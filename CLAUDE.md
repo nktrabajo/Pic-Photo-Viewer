@@ -46,6 +46,8 @@ anota lo propio de PicPhotoViewer.
 4d. [x] ~~**v0.3.0**: parche opcional de Flameshot (3.15)~~ — publicada 2026-11-28 por Claude, a
        pedido del usuario. Verificado desde afuera: API, `.deb` + SHA256. **El usuario no lo
        había probado en su sesión antes de publicar.**
+4e. [ ] **v0.3.1**: el visor ofrece el parche de Flameshot (3.16) — LISTO EN DEV 2026-11-28,
+       sin commit ni publicar. Falta el visto bueno del usuario y `./tools/publicar_release.sh`.
 5. [ ] **Promoción** (lo hace el usuario; plan conversado 2026-11-08): alta en AlternativeTo como alternativa a Picasa Photo Viewer; post con el GIF
        en r/linux, r/debian, r/gnome; escribir a It's FOSS / OMG! Ubuntu / Linuxiac.
        Antes de anunciar en Ubuntu, probarlo en una VM (¿trae PySide6 en sus repos?).
@@ -394,6 +396,26 @@ está o falla, sigue con la ventana original.
   rechaza a propósito), `instalar.sh` entero contra una release, servicio D-Bus de usuario en
   una sesión real. El demonio ya abierto (bandeja) usa el original hasta cerrarlo.
 
+### 3.16 El visor ofrece el parche de Flameshot (2026-11-28, pedido del usuario — v0.3.1, EN DEV)
+
+`src/core/flameshot.py` + `Visor.preguntar_flameshot` (1,5 s después de abrir, sin encimarse
+con las otras preguntas). **Una sola vez** si Flameshot no tiene el parche
+(`preguntar_flameshot`), y **una vez por cada versión** si tenía el parche y una actualización lo
+dejó atrás (`flameshot_preguntado` = versión). Quien dijo que no y nunca lo tuvo no vuelve a
+verla. La respuesta se marca ANTES de mostrar el diálogo. Contestar en `instalar.sh` también cuenta.
+
+- Con «Sí» se lanza `--parche-flameshot --grafico` en un proceso aparte (el visor se cierra con
+  un clic y compilar tarda minutos): avisa con notificaciones, y con un diálogo si falla.
+- **Una sola contraseña**: `picphotoviewer-flameshot-deps` (root; pkexec con acción propia, o
+  sudo desde la terminal) instala, escribe LISTO y espera a que se cierre su entrada para
+  desinstalar lo que agregó. Si quien lo llamó muere, limpia igual. Solo acepta un `.dsc` de
+  `flameshot`, copiado antes a un directorio de root.
+- **Probado** (contenedor): contraseña cancelada, SIGKILL tras instalar los 124 paquetes (la lista
+  vuelve a quedar idéntica), `.dsc` ajeno rechazado, flujo gráfico completo y botón de Flameshot;
+  parche de otra versión → pregunta y se reaplica. Sabotajes de `core/flameshot.py` vistos fallar (3).
+- **NO verificado**: el pkexec/polkit REAL (en el contenedor era uno falso con sudo), las
+  notificaciones y el diálogo en la sesión del usuario, una actualización real de Flameshot.
+
 ### 3.7 Logs (2026-11-08)
 
 `~/Logs/PicPhotoViewer-<fecha>.txt` como el estándar, pero solo se registran **acciones**
@@ -409,6 +431,7 @@ LICENSE                         MIT
 instalar.sh                     instalador de una línea desde la última release
 desinstalar.sh                  apt purge + rescata el fondo actual + pregunta por los datos
 src/main.py                     entrada: visor, --fondo, --fondo-gdm, --restaurar-gdm, --version
+src/core/flameshot.py           ofrecer y lanzar el parche de Flameshot (3.16)
 src/core/                       logger (estándar), config (XDG, no .env) e idioma (es/en, 3.10)
 src/visor/ventana.py            la ventana estilo Picasa (≈900 líneas)
 src/visor/dibujo.py             botones e íconos pintados
@@ -425,7 +448,7 @@ src/fondos/dialogo.py           diagrama de pantallas
 src/fondos/gdm.py               lado usuario del fondo de GDM
 src/actualizar/github.py        consulta, descarga y verificación de releases
 src/actualizar/ui.py            el aviso «¿actualizar?»
-packaging/helper/               los 2 ayudantes root (gdm, instalar) y el de Flameshot (como usuario, 3.15)
+packaging/helper/               los 3 ayudantes root (gdm, instalar, flameshot-deps) y el de Flameshot (como usuario, 3.15)
 packaging/flameshot/            el parche de Flameshot (3.15)
 packaging/debian/               control.in, postinst, prerm, postrm, triggers, changelog, copyright
 packaging/polkit/               acciones de pkexec
@@ -441,12 +464,12 @@ tools/dibujar_icono.py          dibuja el ícono y la vista previa social
 tools/capturas_readme.py        capturas del README sin pantalla
 tools/publicar_apt.sh           repositorio APT firmado en gh-pages (3.11)
 packaging/apt/                  .sources, clave pública e index.html del repositorio APT
-tools/pruebas/                  prueba_todo.py (127) y prueba_visor.py (34 × 2 idiomas)
+tools/pruebas/                  prueba_todo.py (136) y prueba_visor.py (39 × 2 idiomas)
 ```
 
 ## Cómo se verificó (2026-11-08)
 
-- **`tools/pruebas/prueba_todo.py` — 127 comprobaciones, 0 fallas** (53 en la v0.1.0; +11 de la asociación en la v0.1.3; +45 de idiomas, 3.10; +11 de RAW, 3.13; +7 de Flameshot, 3.15): orden y
+- **`tools/pruebas/prueba_todo.py` — 136 comprobaciones, 0 fallas** (53 en la v0.1.0; +11 de la asociación en la v0.1.3; +45 de idiomas, 3.10; +11 de RAW, 3.13; +16 de Flameshot, 3.15 y 3.16): orden y
   formatos; `.picasa.ini` (conserva claves de Picasa, borra secciones vacías, sin permiso
   falla); composición píxel por píxel con **la disposición real de los 4 monitores de dev**
   (rellenar, ajustar, centrar, extendida sobre 2 pantallas); `aplicar()` con gsettings falso
@@ -456,7 +479,7 @@ tools/pruebas/                  prueba_todo.py (127) y prueba_visor.py (34 × 2 
   una **copia** del tema real: los 8 recursos, CSS con el bloque y el resto byte a byte
   igual, reaplicar no duplica, trigger tras «actualizar gnome-shell», rechaza no-JPEG,
   restaurar deja el archivo **idéntico al de fábrica** (`cmp`).
-- **`tools/pruebas/prueba_visor.py` — 34 comprobaciones × 2 idiomas (es y en), 0 fallas**
+- **`tools/pruebas/prueba_visor.py` — 39 comprobaciones × 2 idiomas (es y en), 0 fallas**
   (24 hasta la v0.2.1; +10 de animadas, 3.14): clics en botones, teclado, arrastre, zoom (no aleja más allá de ajustada), estrella,
   clic en miniatura, presentación y Esc, Supr a la papelera, ayuda, clic fuera cierra; y
   por idioma: el elegido, los textos de la barra, que el texto quepa en su botón y que los
@@ -540,6 +563,7 @@ Probado en seco con HOME, gsettings y dpkg falsos.
 4. [x] 2026-11-08 — D1 y D2 resueltos; releases v0.1.0 a v0.1.3.
 5. [x] 2026-11-08 — v0.2.0: ícono propio, inglés, README con capturas, repositorio APT.
 6. [x] 2026-11-08 — v0.2.1: RAW rápidos con el JPEG incrustado.
+9. [ ] v0.3.1: el visor ofrece el parche (3.16), listo en dev, sin publicar.
 8. [x] 2026-11-28 — v0.3.0: parche de Flameshot (3.15), publicada.
 7. [x] 2026-11-21 — v0.2.2: GIF y WebP animados, publicada.
 
@@ -620,13 +644,15 @@ no la foto. Se revirtió el cambio en `acciones.py` y se creó el `HOME` en la p
 
 ## Seguridad
 
-Sin servidor ni nada expuesto; lo sensible son los **dos ayudantes que corren como root**:
+Sin servidor ni nada expuesto; lo sensible son los **tres ayudantes que corren como root**:
 - `picphotoviewer-gdm`: solo acepta un JPEG regular (no enlace) ≤ 40 MB; escribe solo en
   `/var/lib/picphotoviewer/` y el gresource; `#!/usr/bin/python3 -I`; `PPV_RAIZ` solo sirve
   para las pruebas (pkexec limpia el entorno).
 - `picphotoviewer-instalar`: solo instala un `.deb` cuyo `Package` es `picphotoviewer`,
   copiado antes a un directorio de root. polkit pide contraseña de administrador en las dos
   (`auth_admin_keep` / `auth_admin`).
+- `picphotoviewer-flameshot-deps`: solo instala las dependencias de un `.dsc` de `flameshot` con
+  paquetes de los repositorios del equipo y quita lo que agregó; polkit `auth_admin`.
 - El actualizador no instala nada sin verificar el SHA256 publicado. Riesgo aceptado: el
   `.sha256` vive en la misma release que el `.deb` (protege contra descargas corruptas, no
   contra una cuenta de GitHub comprometida). Firmar con GPG queda como mejora.

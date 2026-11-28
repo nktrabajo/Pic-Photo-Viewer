@@ -38,7 +38,7 @@ EOF
 chmod 755 "$P/usr/bin/picphotoviewer"
 
 install -m 755 "$RAIZ/packaging/helper/picphotoviewer-gdm" "$RAIZ/packaging/helper/picphotoviewer-instalar" \
-  "$RAIZ/packaging/helper/picphotoviewer-flameshot" "$P/usr/libexec/picphotoviewer/"
+  "$RAIZ/packaging/helper/picphotoviewer-flameshot" "$RAIZ/packaging/helper/picphotoviewer-flameshot-deps" "$P/usr/libexec/picphotoviewer/"
 install -d "$P/usr/share/picphotoviewer/flameshot"
 install -m 644 "$RAIZ/packaging/flameshot/abrir-con-picphotoviewer.patch" "$P/usr/share/picphotoviewer/flameshot/"
 install -m 644 "$RAIZ/packaging/picphotoviewer.desktop" "$P/usr/share/applications/"

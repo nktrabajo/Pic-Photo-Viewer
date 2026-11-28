@@ -80,7 +80,8 @@ definition), and the viewer also tells you when one is out.
 [Flameshot](https://flameshot.org/) so its “open with” button opens the capture straight in
 PicPhotoViewer instead of asking which program to use. It builds a copy of your Flameshot in
 your home (the Debian package is not touched) and goes back to the original by itself when
-Debian upgrades Flameshot. Later: `picphotoviewer --parche-flameshot` /
+Debian upgrades Flameshot. The viewer offers it too: once, and again after each
+Flameshot upgrade that drops the patch. By hand: `picphotoviewer --parche-flameshot` /
 `picphotoviewer --quitar-parche-flameshot`.
 
 To make it the default image viewer later: ▼ menu → “Make default image viewer”, or

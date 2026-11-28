@@ -114,6 +114,26 @@ QTest.keyClick(v, Qt.Key.Key_0); esperar(); ok("0 = ajustar", v.zoom is None and
 boton("zoom_menos"); esperar(); ok("no aleja más allá de ajustada", v.zoom is None)
 boton("estrella"); ok("estrella", estrellas.tiene_estrella(v.ruta))
 boton("estrella"); ok("quitar estrella", not estrellas.tiene_estrella(v.ruta))
+# parche de Flameshot: una sola pregunta; con «Sí» se lanza, con «No» no
+from core import config, flameshot
+lanzados = []; textos = []
+flameshot.lanzar = lambda: lanzados.append(1)
+_que = flameshot.que_preguntar
+motivo = [""]
+flameshot.que_preguntar = lambda: motivo[0] if config.get("preguntar_flameshot") == "si" else ""
+def _responder(i):
+    def f():
+        c = QApplication.activeModalWidget(); textos.append(c.text()); c.buttons()[i].click()
+    return f
+for boton_, esperado, motivo[0] in ((1, 0, "nuevo"), (0, 1, "perdido")):
+    config.set("preguntar_flameshot", "si")
+    QTimer.singleShot(200, _responder(boton_)); v.preguntar_flameshot()
+    ok(f"flameshot: respuesta {boton_}", len(lanzados) == esperado and len(textos) == 2 - boton_)
+    v.preguntar_flameshot()  # si preguntara otra vez, esto quedaría colgado
+    ok("flameshot: una sola vez", config.get("preguntar_flameshot") == "no")
+flameshot.que_preguntar = _que
+ok("flameshot: textos distintos", len(set(textos)) == 2)
+v.activateWindow(); v.setFocus(); esperar(100)  # el diálogo se llevó el foco
 # clic en tile vecino
 v._ubicar_botones(); pos=[r for i,r in v._posiciones_tira() if i==v.indice+1][0].center().toPoint()
 idx=v.indice; QTest.mouseClick(v, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, pos); esperar()

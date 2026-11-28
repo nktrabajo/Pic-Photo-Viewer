@@ -71,6 +71,8 @@ if [ -x "$FLAM" ] && [ -r /dev/tty ]; then
     echo
     RESP="n"
     read -r -p "$(m "¿Aplicar el parche a Flameshot para que «abrir con» use siempre PicPhotoViewer? Descarga y compila unos minutos; el paquete de Debian no se toca. [s/N] " "Patch Flameshot so “open with” always uses PicPhotoViewer? Downloads and builds for a few minutes; the Debian package is not touched. [y/N] ")" RESP </dev/tty || RESP="n"
+    # ya se preguntó: que el visor no lo pregunte otra vez
+    python3 -I -c 'import sys; sys.path.insert(0, "/usr/share/picphotoviewer/src"); from core import flameshot; flameshot.marcar_preguntado()' 2>/dev/null || true
     if [[ "$RESP" =~ ^[sSyY] ]]; then
       "$FLAM" aplicar </dev/null || m "No se aplicó el parche; PicPhotoViewer quedó instalado igual." "The patch was not applied; PicPhotoViewer is installed anyway."
     fi

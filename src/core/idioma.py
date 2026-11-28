@@ -85,6 +85,25 @@ EN = {
         "make PicPhotoViewer the default image viewer (no window)",
     "que el botón «abrir con» de Flameshot abra la captura en PicPhotoViewer":
         "make Flameshot's “open with” button open the capture in PicPhotoViewer",
+    "Parche de Flameshot": "Flameshot patch",
+    "Preparando y compilando; tarda unos minutos.": "Preparing and building; it takes a few minutes.",
+    "Parche de Flameshot aplicado": "Flameshot patch applied",
+    "El botón «abrir con» ya abre PicPhotoViewer.": "The “open with” button now opens PicPhotoViewer.",
+    "No se aplicó el parche de Flameshot; sigue como estaba.\n{error}\n\n"
+    "Para intentarlo de nuevo: picphotoviewer --parche-flameshot":
+        "The Flameshot patch was not applied; nothing changed.\n{error}\n\n"
+        "To try again: picphotoviewer --parche-flameshot",
+    "Flameshot se actualizó y perdió el parche. ¿Aplicarlo de nuevo?":
+        "Flameshot was upgraded and lost the patch. Apply it again?",
+    "¿Aplicar el parche de compatibilidad con Flameshot?": "Apply the Flameshot compatibility patch?",
+    "Su botón «abrir con» abrirá la captura directo en PicPhotoViewer. Se compila en "
+    "segundo plano unos minutos y pide la contraseña de administrador; el paquete de "
+    "Flameshot no se modifica. Solo se pregunta una vez.":
+        "Its “open with” button will open the capture straight in PicPhotoViewer. It builds in the "
+        "background for a few minutes and asks for the administrator password; the Flameshot "
+        "package is not modified. You are only asked once.",
+    "Sí, aplicar el parche": "Yes, apply the patch",
+    "No": "No",
     "devolver el Flameshot original": "go back to the original Flameshot",
     "mostrar la versión y salir": "show the version and exit",
     "No se pudo: {error}": "Could not do it: {error}",

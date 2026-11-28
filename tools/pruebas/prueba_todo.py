@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import types
 
 RAIZ_PROY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TMP = tempfile.mkdtemp(prefix="ppv-prueba-")
@@ -509,7 +510,30 @@ if "ID=debian\n" in open("/etc/os-release").read():
     escribir(fl_ver, "1.0-1\n", 0o644)
     check("flameshot: aplicado", flam("estado").returncode == 0)
     dpkg_falso("1.1-1")
+    check("flameshot: versión instalada", flam("version").stdout == "1.1-1\n", flam("version").stdout)
     check("flameshot: cambió de versión", flam("estado").returncode == 2)
+    from core import flameshot as _fl
+    _orig, _isfile, _est, _ver = _fl.subprocess.run, _fl.os.path.isfile, [1], ["1.0-1"]
+    _fl.os.path.isfile = lambda p: True
+    _fl.subprocess.run = lambda a, **k: types.SimpleNamespace(
+        returncode=_est[0] if a[1] == "estado" else 0, stdout=_ver[0] + "\n")
+    try:
+        check("flameshot: el visor pregunta sin parche", _fl.que_preguntar() == "nuevo")
+        for _est[0] in (0, 3):
+            check(f"flameshot: con estado {_est[0]} no pregunta", _fl.que_preguntar() == "")
+        _est[0] = 1
+        _fl.marcar_preguntado()
+        check("flameshot: no pregunta dos veces", _fl.que_preguntar() == "")
+        _ver[0] = "1.1-1"
+        check("flameshot: dijo que no, se actualiza: no insiste", _fl.que_preguntar() == "")
+        _est[0] = 2
+        check("flameshot: tenía el parche y se actualizó: pregunta", _fl.que_preguntar() == "perdido")
+        _fl.marcar_preguntado()
+        check("flameshot: una vez por versión", _fl.que_preguntar() == "")
+        _ver[0] = "1.2-1"
+        check("flameshot: otra versión, otra pregunta", _fl.que_preguntar() == "perdido")
+    finally:
+        _fl.subprocess.run, _fl.os.path.isfile = _orig, _isfile
     flam("quitar")
     check("flameshot: quitar borra lo nuestro", not os.path.exists(fl_lanz) and not os.path.exists(fl_bin))
 

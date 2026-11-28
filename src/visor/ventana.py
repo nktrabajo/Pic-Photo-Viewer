@@ -799,6 +799,30 @@ class Visor(QWidget):
         elif caja.clickedButton() is b_nunca:
             config.set("preguntar_predeterminado", "no")
 
+    def preguntar_flameshot(self):
+        """Una única vez si Flameshot no tiene el parche, y una por cada
+        actualización de Flameshot que lo pierda (3.15)."""
+        from core import flameshot
+        motivo = flameshot.que_preguntar()
+        if not motivo:
+            return
+        caja = QMessageBox(self)
+        caja.setWindowTitle("PicPhotoViewer")
+        caja.setIcon(QMessageBox.Icon.Question)
+        titulo = (tr("Flameshot se actualizó y perdió el parche. ¿Aplicarlo de nuevo?") if motivo == "perdido"
+                  else tr("¿Aplicar el parche de compatibilidad con Flameshot?"))
+        caja.setText(f"<b>{titulo}</b><br>" +
+                     tr("Su botón «abrir con» abrirá la captura directo en PicPhotoViewer. Se compila en "
+                        "segundo plano unos minutos y pide la contraseña de administrador; el paquete de "
+                        "Flameshot no se modifica. Solo se pregunta una vez."))
+        b_si = caja.addButton(tr("Sí, aplicar el parche"), QMessageBox.ButtonRole.AcceptRole)
+        caja.addButton(tr("No"), QMessageBox.ButtonRole.RejectRole)
+        caja.setDefaultButton(b_si)
+        flameshot.marcar_preguntado()
+        caja.exec()
+        if caja.clickedButton() is b_si:
+            self._seguro(flameshot.lanzar)
+
     def menu(self, pos, arriba=False):
         m = QMenu(self)
         m.setStyleSheet(_ESTILO_MENU)

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# picphotoviewer-flameshot aplicar|quitar|estado
+# picphotoviewer-flameshot aplicar|quitar|estado|version
 #
 # Hace que el botón «abrir con» de Flameshot abra la captura directo en
 # PicPhotoViewer, sin la ventana que pregunta con qué programa. Flameshot no trae
 # esa opción, así que se compila una copia con un parche chico.
 #
-# Corre como EL USUARIO (no como root). Solo usa sudo para instalar lo que hace
-# falta para compilar, y al terminar quita exactamente lo que agregó.
+# Corre como EL USUARIO (no como root). Lo necesario para compilar lo instala y lo
+# quita picphotoviewer-flameshot-deps como root: con sudo, o con pkexec (contraseña
+# en una ventana) si PPV_GRAFICO=1, que es como lo llama el visor.
 #
 # NO toca el paquete flameshot de Debian. Deja, todo en el HOME:
 #   ~/.local/share/picphotoviewer/flameshot/    el binario parchado y su versión
@@ -22,6 +23,7 @@ m() { if [ "$ES" = 1 ]; then echo "$1"; else echo "$2"; fi; }   # m "español" "
 morir() { m "$1" "$2" >&2; exit 1; }
 
 PARCHE="${PPV_PARCHE_FLAMESHOT:-/usr/share/picphotoviewer/flameshot/abrir-con-picphotoviewer.patch}"
+DEPS="${PPV_DEPS_FLAMESHOT:-/usr/libexec/picphotoviewer/picphotoviewer-flameshot-deps}"
 DATOS="${XDG_DATA_HOME:-$HOME/.local/share}"
 DIR="$DATOS/picphotoviewer/flameshot"
 LANZADOR="$HOME/.local/bin/flameshot"
@@ -49,23 +51,19 @@ quitar() {
   m "Flameshot volvió a ser el original." "Flameshot is back to the original one."
 }
 
-TMP=""; ANTES=""; NUEVOS=()
-paquetes() { dpkg-query -W -f='${db:Status-Status} ${binary:Package}\n' | sed -n 's/^installed //p' | sort; }
-anotar_nuevos() {  # justo después de instalar: lo que el usuario instale luego no cuenta
-  mapfile -t NUEVOS < <(comm -13 <(printf '%s\n' "$ANTES") <(paquetes))
-  ANTES=""
+TMP=""; PID_DEPS=""; FD_DEPS=""
+soltar_deps() {  # cerrar la entrada del ayudante root: quita lo que instaló y termina
+  [ -n "$PID_DEPS" ] || return 0
+  m "Quitando lo que se instaló para compilar…" "Removing the build tools…"
+  exec {FD_DEPS}>&-
+  wait "$PID_DEPS" || m "No se pudo quitar todo lo instalado para compilar." "Some build tools could not be removed." >&2
+  PID_DEPS=""
 }
 limpiar() {
   local s=$?
   trap - EXIT
-  if [ -n "$ANTES" ]; then anotar_nuevos; fi   # se cortó en plena instalación
-  if [ "${#NUEVOS[@]}" -gt 0 ]; then
-    m "Quitando los ${#NUEVOS[@]} paquetes que se instalaron para compilar…" "Removing the ${#NUEVOS[@]} packages installed for the build…"
-    # dpkg y no apt: si mientras tanto algo pasó a depender de uno, dpkg no lo
-    # quita; apt se llevaría también al que depende
-    sudo dpkg --purge "${NUEVOS[@]}" >/dev/null || \
-      m "Alguno no se pudo quitar: ${NUEVOS[*]}" "Some could not be removed: ${NUEVOS[*]}" >&2
-  fi
+  trap '' INT TERM HUP
+  soltar_deps
   if [ -n "$TMP" ]; then rm -rf "$TMP"; fi
   exit "$s"
 }
@@ -85,10 +83,12 @@ aplicar() {
   fuente="$(dpkg-query -W -f='${source:Version}' flameshot)"
   codename="$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release)"
 
+  exec 9>"${XDG_RUNTIME_DIR:-$HOME}/.ppv-flameshot.lock"
+  flock -n 9 || morir "Ya se está aplicando el parche." "The patch is already being applied."
   TMP="$(mktemp -d /var/tmp/ppv-flameshot-XXXXXX)"   # no /tmp: el árbol compilado es grande
   chmod 755 "$TMP"
   trap limpiar EXIT
-  trap 'exit 130' INT TERM
+  trap 'exit 130' INT TERM HUP
 
   # fuentes con un apt propio (sin deb-src en el sistema); se valida la firma de Debian
   m "Descargando el código de Flameshot $fuente…" "Downloading the Flameshot $fuente source…"
@@ -100,9 +100,20 @@ aplicar() {
     morir "Debian no tiene el código de la versión $fuente." "Debian does not have the source for version $fuente."
 
   m "Instalando lo necesario para compilar (se quita al terminar)…" "Installing the build tools (removed when done)…"
-  ANTES="$(paquetes)"
-  sudo apt-get build-dep -y -qq --no-remove "$TMP"/src/flameshot_*.dsc </dev/null >/dev/null
-  anotar_nuevos
+  local elevar=sudo resp=""
+  if [ "${PPV_GRAFICO:-}" = 1 ]; then elevar=pkexec; fi
+  mkfifo "$TMP/entrada" "$TMP/salida"
+  # setsid no: pkexec y sudo necesitan la sesión. Los FIFO se abren en el orden del otro lado
+  "$elevar" "$DEPS" "$TMP"/src/flameshot_*.dsc <"$TMP/entrada" >"$TMP/salida" 9>&- &
+  PID_DEPS=$!
+  exec {FD_DEPS}>"$TMP/entrada"
+  read -r resp <"$TMP/salida" || true
+  if [ "$resp" != LISTO ]; then   # falló o se canceló: el ayudante ya limpió lo suyo
+    exec {FD_DEPS}>&-
+    wait "$PID_DEPS" || true
+    PID_DEPS=""
+    morir "No se pudo instalar lo necesario para compilar (o se canceló la contraseña)." "Could not install the build tools (or the password was cancelled)."
+  fi
 
   cd "$TMP/src"
   dpkg-source -x flameshot_*.dsc arbol >/dev/null
@@ -158,5 +169,6 @@ case "${1:-}" in
   aplicar) aplicar ;;
   quitar)  quitar ;;
   estado)  estado ;;
-  *) echo "uso: picphotoviewer-flameshot aplicar|quitar|estado" >&2; exit 2 ;;
+  version) instalada ;;
+  *) echo "uso: picphotoviewer-flameshot aplicar|quitar|estado|version" >&2; exit 2 ;;
 esac

@@ -31,4 +31,17 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/picphotoviewer/picphotoviewer-instalar</annotate>
   </action>
+
+  <action id="com.itcorp.picphotoviewer.flameshot">
+    <description>Install the tools needed to build the Flameshot patch</description>
+    <description xml:lang="es">Instalar lo necesario para compilar el parche de Flameshot</description>
+    <message>Authentication is required to install, and remove when done, the tools that build the Flameshot patch</message>
+    <message xml:lang="es">Se necesita la contraseña de administrador para instalar, y quitar al terminar, lo que compila el parche de Flameshot</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/picphotoviewer/picphotoviewer-flameshot-deps</annotate>
+  </action>
 </policyconfig>

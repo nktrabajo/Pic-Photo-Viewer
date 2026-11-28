@@ -26,6 +26,8 @@ DEFAULTS = {
     "version_ignorada": "",       # «no volver a avisar de esta versión»
     "preguntar_predeterminado": "si",   # «no» = el usuario pidió no volver a preguntar
     "ultima_pregunta_predeterminado": "0",
+    "preguntar_flameshot": "si",  # «no» = ya se preguntó por el parche (una sola vez)
+    "flameshot_preguntado": "",  # versión de Flameshot por la que ya se preguntó al perder el parche
     "idioma": "auto",             # auto (según LANGUAGE/LC_ALL/LC_MESSAGES/LANG) | es | en
 }
 
