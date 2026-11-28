@@ -46,8 +46,9 @@ anota lo propio de PicPhotoViewer.
 4d. [x] ~~**v0.3.0**: parche opcional de Flameshot (3.15)~~ — publicada 2026-11-28 por Claude, a
        pedido del usuario. Verificado desde afuera: API, `.deb` + SHA256. **El usuario no lo
        había probado en su sesión antes de publicar.**
-4e. [ ] **v0.3.1**: el visor ofrece el parche de Flameshot (3.16) — LISTO EN DEV 2026-11-28,
-       sin commit ni publicar. Falta el visto bueno del usuario y `./tools/publicar_release.sh`.
+4e. [x] ~~**v0.3.1**: el visor ofrece el parche de Flameshot (3.16)~~ — publicada 2026-11-28 con el
+       visto bueno del usuario. Verificado desde afuera: API, `.deb` + SHA256. **Falta que el
+       usuario vea la ventana de contraseña real (pkexec) en su sesión.**
 5. [ ] **Promoción** (lo hace el usuario; plan conversado 2026-11-08): alta en AlternativeTo como alternativa a Picasa Photo Viewer; post con el GIF
        en r/linux, r/debian, r/gnome; escribir a It's FOSS / OMG! Ubuntu / Linuxiac.
        Antes de anunciar en Ubuntu, probarlo en una VM (¿trae PySide6 en sus repos?).
@@ -396,7 +397,7 @@ está o falla, sigue con la ventana original.
   rechaza a propósito), `instalar.sh` entero contra una release, servicio D-Bus de usuario en
   una sesión real. El demonio ya abierto (bandeja) usa el original hasta cerrarlo.
 
-### 3.16 El visor ofrece el parche de Flameshot (2026-11-28, pedido del usuario — v0.3.1, EN DEV)
+### 3.16 El visor ofrece el parche de Flameshot (2026-11-28, pedido del usuario — v0.3.1, PUBLICADA 2026-11-28)
 
 `src/core/flameshot.py` + `Visor.preguntar_flameshot` (1,5 s después de abrir, sin encimarse
 con las otras preguntas). **Una sola vez** si Flameshot no tiene el parche
@@ -563,7 +564,7 @@ Probado en seco con HOME, gsettings y dpkg falsos.
 4. [x] 2026-11-08 — D1 y D2 resueltos; releases v0.1.0 a v0.1.3.
 5. [x] 2026-11-08 — v0.2.0: ícono propio, inglés, README con capturas, repositorio APT.
 6. [x] 2026-11-08 — v0.2.1: RAW rápidos con el JPEG incrustado.
-9. [ ] v0.3.1: el visor ofrece el parche (3.16), listo en dev, sin publicar.
+9. [x] 2026-11-28 — v0.3.1: el visor ofrece el parche (3.16), publicada.
 8. [x] 2026-11-28 — v0.3.0: parche de Flameshot (3.15), publicada.
 7. [x] 2026-11-21 — v0.2.2: GIF y WebP animados, publicada.
 
