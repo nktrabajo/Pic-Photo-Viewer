@@ -55,7 +55,8 @@ anota lo propio de PicPhotoViewer.
        completas (136 + 60×2, `lintian`, `desktop-file-validate`, `bash -n`) sin fallas; nota de
        Obsidian al día (le faltaban la 0.3.0 y la 0.3.1).
 4g. [x] ~~**v0.3.3**: sin tooltips en los botones (3.18)~~ — publicada 2026-11-30 a pedido del usuario
-       («lo subes de inmediato a github para actualizar y probarlo»): la prueba después de publicar.
+       («lo subes de inmediato a github para actualizar y probarlo»). La probó después, el mismo día: «ya funciona». Verificada desde
+       afuera: API, `.deb` + SHA256 y `Packages`.
 5. [ ] **Promoción** (lo hace el usuario; plan conversado 2026-11-08): alta en AlternativeTo como alternativa a Picasa Photo Viewer; post con el GIF
        en r/linux, r/debian, r/gnome; escribir a It's FOSS / OMG! Ubuntu / Linuxiac.
        Antes de anunciar en Ubuntu, probarlo en una VM (¿trae PySide6 en sus repos?).
