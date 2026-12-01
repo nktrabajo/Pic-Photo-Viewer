@@ -50,7 +50,10 @@ anota lo propio de PicPhotoViewer.
        visto bueno del usuario. Verificado desde afuera: API, `.deb` + SHA256. El usuario lo
        probó en su sesión el 2026-11-28: «ya funciona» (sin detalle de qué partes).
 4f. [x] ~~**v0.3.2**: animación al rotar (3.17)~~ — publicada 2026-11-30 con el visto bueno
-       del usuario («todo bien»).
+       del usuario («todo bien»). Verificado desde afuera: API, `.deb` + SHA256 y `Packages` de
+       GitHub Pages; su equipo ya la tiene (`dpkg-query`). Cierre de sesión 2026-11-30: pruebas
+       completas (136 + 60×2, `lintian`, `desktop-file-validate`, `bash -n`) sin fallas; nota de
+       Obsidian al día (le faltaban la 0.3.0 y la 0.3.1).
 5. [ ] **Promoción** (lo hace el usuario; plan conversado 2026-11-08): alta en AlternativeTo como alternativa a Picasa Photo Viewer; post con el GIF
        en r/linux, r/debian, r/gnome; escribir a It's FOSS / OMG! Ubuntu / Linuxiac.
        Antes de anunciar en Ubuntu, probarlo en una VM (¿trae PySide6 en sus repos?).
