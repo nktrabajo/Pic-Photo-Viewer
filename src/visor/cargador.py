@@ -6,7 +6,7 @@ de la UI. Los resultados vuelven por señal al hilo principal.
 from collections import OrderedDict
 
 from PySide6.QtCore import QObject, QRunnable, QSize, Qt, QThreadPool, Signal
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QImage, QTransform
 
 from visor import imagenes
 
@@ -92,6 +92,17 @@ class Cargador(QObject):
         self._imagenes.pop(ruta, None)
         self._animadas.discard(ruta)
         self._minis.pop(ruta, None)
+
+    def girar(self, ruta, img, grados):
+        """Se rotó el archivo: deja en la caché `img` (ya rotada) y gira la
+        miniatura, que es cuadrada y centrada, así que queda igual a releerla."""
+        self._imagenes[ruta] = img
+        self._imagenes.move_to_end(ruta)
+        while len(self._imagenes) > self.MAX_IMAGENES:
+            self._animadas.discard(self._imagenes.popitem(last=False)[0])
+        m = self._minis.get(ruta)
+        if m is not None and not m.isNull():
+            self._minis[ruta] = m.transformed(QTransform().rotate(grados))
 
     def _recibir_imagen(self, ruta, img, err, animada):
         self._pendientes.discard(ruta)

@@ -134,6 +134,58 @@ for boton_, esperado, motivo[0] in ((1, 0, "nuevo"), (0, 1, "perdido")):
 flameshot.que_preguntar = _que
 ok("flameshot: textos distintos", len(set(textos)) == 2)
 v.activateWindow(); v.setFocus(); esperar(100)  # el diálogo se llevó el foco
+# rotar: gira a la vista (no de golpe) y lo que queda en pantalla es lo del archivo
+from PySide6.QtGui import QColor
+Image.new("RGB", (900, 300), (200, 0, 0)).save(S + "/g.png")
+_g = Image.open(S + "/g.png").convert("RGB"); _g.paste((0, 0, 200), (0, 0, 450, 300)); _g.save(S + "/g.png")  # azul a la izquierda
+v.lista.insert(v.indice + 1, S + "/g.png"); v.navegar(+1); esperar()
+def pixel(dx, dy):
+    c_ = v._area_foto().center().toPoint()
+    q = v.grab().toImage().pixelColor(c_ + QPoint(dx, dy)); return "a" if q.blue() > 120 and q.red() < 80 else "r" if q.red() > 120 and q.blue() < 80 else "-"
+ok("antes de rotar", pixel(-200, 0) + pixel(200, 0) == "ar")
+v.cargador.mini(v.ruta); esperar(200)
+for ident, signo, final in (("rot_der", -1, "ar"), ("rot_izq", 1, "ar")):
+    boton(ident)
+    ok(f"{ident}: no salta", v.img is not None and v._giro is not None and abs(v._giro[0] - signo * 90) < 45)
+    t0 = time.time(); angulos = []
+    while v._giro is not None and time.time() - t0 < 3:
+        esperar(10)
+        if v._giro: angulos.append(v._giro[0])
+    ok(f"{ident}: pasa por ángulos intermedios hasta 0", len({round(x) for x in angulos}) >= 4
+       and all(abs(b) <= abs(a) and b * signo >= 0 for a, b in zip(angulos, angulos[1:])))
+    ok(f"{ident}: dura entre 0,15 y 0,8 s", 0.15 < time.time() - t0 < 0.8)
+    queda = pixel(0, -200) + pixel(0, 200) if ident == "rot_der" else pixel(-200, 0) + pixel(200, 0)
+    ok(f"{ident}: queda bien", queda == final)
+    ok(f"{ident}: pantalla = archivo", v.img.convertToFormat(v.img.Format.Format_RGB32) ==
+       type(v.img)(v.ruta).convertToFormat(v.img.Format.Format_RGB32))
+v.rotar(90); m_ = v.cargador.mini(v.ruta); v._parar_giro()
+ok("la miniatura gira", m_ is not None and m_.pixelColor(48, 10).blue() > 120 and m_.pixelColor(48, 86).red() > 120)
+v.navegar(-1); v.navegar(+1); esperar(300)
+ok("al volver sigue rotada", v.img is not None and (v.img.width(), v.img.height()) == (300, 900))
+v.rotar(-90); v._parar_giro()
+# a medio giro, lo pintado es la foto vista en ese ángulo: arrancando, igual que antes de rotar
+v.rotar(90); v._anim_giro.pause(); v._giro = v._giro_desde
+ok("el giro arranca donde estaba", pixel(-200, 0) + pixel(200, 0) + pixel(0, -200) == "ar-")
+v._giro = (-45.0, 1.0, QPointF(0, 0))
+ok("a 45 grados se pinta inclinada", pixel(-140, -140) + pixel(140, 140) + pixel(0, -200) + pixel(-200, 0) == "ar--")
+v._parar_giro()
+# clics seguidos: encadena y el archivo queda rotado todas las veces
+boton("rot_der"); esperar(60); boton("rot_der")
+ok("clics seguidos: se suman los ángulos", v._giro is not None and v._giro[0] < -91)
+boton("rot_der"); esperar(900)  # con el de arriba son 4: como al principio
+ok("cuatro giros = original", v._giro is None and pixel(-200, 0) + pixel(200, 0) == "ar" and Image.open(v.ruta).getpixel((5, 5)) == (0, 0, 200))
+m_ = v.cargador.mini(v.ruta)
+from visor.cargador import _mini_cuadrada
+ok("miniatura = archivo", m_ is not None and m_.size() == _mini_cuadrada(v.ruta).size()
+   and m_.pixelColor(10, 48).blue() > 120 and m_.pixelColor(86, 48).red() > 120)
+boton("rot_der"); esperar(60); v.navegar(-1); ok("cambiar de foto corta el giro", v._giro is None); esperar()
+from shutil import which
+if which("exiftran"):
+    v.ir_a(0); esperar(); w_, h_ = v.img.width(), v.img.height(); boton("rot_der"); esperar(600)
+    ok("JPEG rotado, pantalla = archivo", (v.img.width(), v.img.height()) == (h_, w_) == Image.open(v.ruta).size)
+    boton("zoom_1"); esperar(); boton("rot_izq"); esperar(600)
+    ok("rotar con zoom vuelve a ajustada", v.zoom is None and v._giro is None and (v.img.width(), v.img.height()) == (w_, h_))
+v.ir_a(4); esperar()
 # clic en tile vecino
 v._ubicar_botones(); pos=[r for i,r in v._posiciones_tira() if i==v.indice+1][0].center().toPoint()
 idx=v.indice; QTest.mouseClick(v, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, pos); esperar()

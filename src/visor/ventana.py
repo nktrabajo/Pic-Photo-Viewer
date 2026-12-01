@@ -16,7 +16,8 @@ import subprocess
 from PySide6.QtCore import (QByteArray, QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer,
                             QVariantAnimation)
 from PySide6.QtGui import (QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QImage,
-                           QKeySequence, QMovie, QPainter, QPainterPath, QPen, QShortcut)
+                           QKeySequence, QMovie, QPainter, QPainterPath, QPen, QShortcut,
+                           QTransform)
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QToolTip, QWidget
 
 from core import config
@@ -34,6 +35,7 @@ ALTO_TIRA = 46
 LADO_TILE = 40
 PASO_TILE = 44
 ALTO_BARRA = 24
+DURACION_GIRO = 300   # ms: rápido, pero que se vea girar
 
 
 class Visor(QWidget):
@@ -90,6 +92,15 @@ class Visor(QWidget):
         self._anim_zoom.valueChanged.connect(self._paso_zoom)
         self._anim_zoom.finished.connect(lambda: self.update())
 
+        # giro: (grados, escala, desplazamiento) que le faltan a la foto, ya
+        # rotada, para llegar a su lugar; None = quieta
+        self._giro = None
+        self._giro_desde = (0.0, 1.0, QPointF(0, 0))
+        self._anim_giro = QVariantAnimation(self, startValue=0.0, endValue=1.0, duration=DURACION_GIRO)
+        self._anim_giro.setEasingCurve(QEasingCurve.Type.InOutQuad)
+        self._anim_giro.valueChanged.connect(self._paso_giro)
+        self._anim_giro.finished.connect(self._parar_giro)
+
         self._timer_mensaje = QTimer(self, singleShot=True, interval=2600)
         self._timer_mensaje.timeout.connect(self._borrar_mensaje)
         self._mostrar_ayuda = False
@@ -118,6 +129,7 @@ class Visor(QWidget):
 
     def _cargar_actual(self):
         self._detener_animacion()
+        self._parar_giro()
         self.img = self.cargador.imagen(self.ruta)
         self.error = ""
         self.zoom = None
@@ -371,6 +383,9 @@ class Visor(QWidget):
             c = destino.center()
             destino = QRectF(c.x() - destino.width() * esc / 2, c.y() - destino.height() * esc / 2,
                              destino.width() * esc, destino.height() * esc)
+        if self._giro is not None:
+            self._pintar_girando(p, z, destino)
+            return
         if not self.presentando:
             # sombra suave
             for i, al in ((10, 18), (6, 28), (3, 40)):
@@ -399,6 +414,30 @@ class Visor(QWidget):
             p.restore()
         else:
             p.drawImage(visible, fuente, QRectF(sx, sy, sw, sh))
+
+    def _pintar_girando(self, p, z, destino):
+        grados, escala, desp = self._giro
+        fuente, _ = self._imagen_para(z)
+        c = destino.center() + desp
+        local = QRectF(destino)
+        local.moveCenter(QPointF(0, 0))
+
+        def ubicar(dx, dy):  # la sombra se corre en la pantalla, no con la foto
+            p.save()
+            p.translate(c.x() + dx, c.y() + dy)
+            p.rotate(grados)
+            p.scale(escala, escala)
+
+        if not self.presentando:
+            ubicar(3, 5)
+            for i, al in ((10, 18), (6, 28), (3, 40)):
+                i /= escala
+                p.fillRect(local.adjusted(-i, -i, i, i), QColor(0, 0, 0, al))
+            p.restore()
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        ubicar(0, 0)
+        p.drawImage(local, fuente)
+        p.restore()
 
     def _pintar_titulo(self, p):
         if not self.ruta:
@@ -565,6 +604,7 @@ class Visor(QWidget):
     def fijar_zoom(self, nuevo, ancla=None, animar=True):
         if self.img is None:
             return
+        self._parar_giro()
         ajust = self.zoom_ajustado()
         viejo = self.zoom_actual()
         # como en Picasa: no se aleja más allá de «ajustada a la pantalla»
@@ -615,6 +655,7 @@ class Visor(QWidget):
 
     # ------------------------------------------------------------ presentación
     def alternar_presentacion(self):
+        self._parar_giro()
         self.presentando = not self.presentando
         if self.presentando:
             self.zoom = None
@@ -678,8 +719,40 @@ class Visor(QWidget):
         if not os.access(r, os.W_OK):
             raise acciones.ErrorAccion(tr("No hay permiso para modificar este archivo."))
         acciones.rotar(r, grados)
-        self.cargador.olvidar(r)
-        self._cargar_actual()
+        if self._pelicula is not None:
+            self.cargador.olvidar(r)
+            self._cargar_actual()
+            return
+        # lo que se ve ahora (quizá a medio giro) es el punto de partida
+        z0, c0 = self.zoom_actual(), QPointF(self.centro)
+        g0, e0, d0 = self._giro or (0.0, 1.0, QPointF(0, 0))
+        self._anim_zoom.stop()
+        self._parar_giro()
+        self._fin_fundido()
+        # se gira también en memoria, sin releer el archivo: no hay «Cargando…»
+        # de por medio, y con clics seguidos no llega una lectura vieja a pisarla
+        self.img = self.img.transformed(QTransform().rotate(grados))
+        self.cargador.girar(r, self.img, grados)
+        self.zoom = None
+        self.centro = QPointF(0, 0)
+        self._escalada = None
+        z1 = self.zoom_actual()
+        self._imagen_para(z1)  # reducirla antes de arrancar, no en el primer cuadro
+        self._giro_desde = (g0 - grados, e0 * z0 / z1, c0 + d0)
+        self._giro = self._giro_desde
+        self._anim_giro.start()
+        self._actualizar_botones()
+        self.update()
+
+    def _paso_giro(self, t):
+        g, e, d = self._giro_desde
+        self._giro = (g * (1 - t), e + (1 - e) * t, d * (1 - t))
+        self.update()
+
+    def _parar_giro(self):
+        self._anim_giro.stop()
+        self._giro = None
+        self.update()
 
     def alternar_estrella(self):
         r = self.ruta
