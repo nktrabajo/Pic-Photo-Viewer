@@ -54,6 +54,8 @@ anota lo propio de PicPhotoViewer.
        GitHub Pages; su equipo ya la tiene (`dpkg-query`). Cierre de sesión 2026-11-30: pruebas
        completas (136 + 60×2, `lintian`, `desktop-file-validate`, `bash -n`) sin fallas; nota de
        Obsidian al día (le faltaban la 0.3.0 y la 0.3.1).
+4g. [x] ~~**v0.3.3**: sin tooltips en los botones (3.18)~~ — publicada 2026-11-30 a pedido del usuario
+       («lo subes de inmediato a github para actualizar y probarlo»): la prueba después de publicar.
 5. [ ] **Promoción** (lo hace el usuario; plan conversado 2026-11-08): alta en AlternativeTo como alternativa a Picasa Photo Viewer; post con el GIF
        en r/linux, r/debian, r/gnome; escribir a It's FOSS / OMG! Ubuntu / Linuxiac.
        Antes de anunciar en Ubuntu, probarlo en una VM (¿trae PySide6 en sus repos?).
@@ -247,7 +249,7 @@ Interfaz en **español e inglés**, según el idioma del sistema. **Sin Qt Lingu
 gettext/.mo** (decidido con el usuario): nada que compilar.
 
 - `src/core/idioma.py`: `tr(texto_es, **campos)`. El texto fuente es el **español tal
-  cual** en el código; el diccionario `EN` da el inglés (146 entradas). Variables con
+  cual** en el código; el diccionario `EN` da el inglés (145 entradas al 2026-11-30). Variables con
   `{campo}` y `.format()` **después** de traducir — nunca f-strings dentro de `tr()`. Los
   textos definidos a nivel de módulo (atajos de F1, nombres EXIF, modos de ajuste) se marcan
   con `N("…")` y se traducen al usarlos con `tr(variable)`.
@@ -440,6 +442,13 @@ tamaño ajustado viejo al nuevo. Clics seguidos: parte del ángulo en que va y s
   girar (1; al principio no se detectaba y se agregó el caso), caché sin actualizar (4).
 - El usuario dio el visto bueno («todo bien») antes de publicar, sin detalle de qué probó.
 
+### 3.18 Sin tooltips en los botones (2026-11-30, pedido del usuario — v0.3.3, PUBLICADA 2026-11-30)
+
+Molestaban al pasar el mouse. Solo el carrete muestra tooltip (el nombre de la foto). Se quitó el
+campo `Boton.ayuda` y sus 14 traducciones; los atajos siguen en la ayuda (F1 o «?»).
+**Probado**: 4 comprobaciones por idioma pasando el puntero por los 14 botones y el carrete;
+volviendo a poner un tooltip en los botones, fallan.
+
 ### 3.7 Logs (2026-11-08)
 
 `~/Logs/PicPhotoViewer-<fecha>.txt` como el estándar, pero solo se registran **acciones**
@@ -488,7 +497,7 @@ tools/dibujar_icono.py          dibuja el ícono y la vista previa social
 tools/capturas_readme.py        capturas del README sin pantalla
 tools/publicar_apt.sh           repositorio APT firmado en gh-pages (3.11)
 packaging/apt/                  .sources, clave pública e index.html del repositorio APT
-tools/pruebas/                  prueba_todo.py (136) y prueba_visor.py (60 × 2 idiomas)
+tools/pruebas/                  prueba_todo.py (136) y prueba_visor.py (64 × 2 idiomas)
 ```
 
 ## Cómo se verificó (2026-11-08)
@@ -503,8 +512,8 @@ tools/pruebas/                  prueba_todo.py (136) y prueba_visor.py (60 × 2 
   una **copia** del tema real: los 8 recursos, CSS con el bloque y el resto byte a byte
   igual, reaplicar no duplica, trigger tras «actualizar gnome-shell», rechaza no-JPEG,
   restaurar deja el archivo **idéntico al de fábrica** (`cmp`).
-- **`tools/pruebas/prueba_visor.py` — 60 comprobaciones × 2 idiomas (es y en), 0 fallas**
-  (24 hasta la v0.2.1; +10 de animadas, 3.14; +21 del giro, 3.17): clics en botones, teclado, arrastre, zoom (no aleja más allá de ajustada), estrella,
+- **`tools/pruebas/prueba_visor.py` — 64 comprobaciones × 2 idiomas (es y en), 0 fallas**
+  (24 hasta la v0.2.1; +10 de animadas, 3.14; +21 del giro, 3.17; +4 de tooltips, 3.18): clics en botones, teclado, arrastre, zoom (no aleja más allá de ajustada), estrella,
   clic en miniatura, presentación y Esc, Supr a la papelera, ayuda, clic fuera cierra; y
   por idioma: el elegido, los textos de la barra, que el texto quepa en su botón y que los
   botones no se encimen.
@@ -587,6 +596,7 @@ Probado en seco con HOME, gsettings y dpkg falsos.
 4. [x] 2026-11-08 — D1 y D2 resueltos; releases v0.1.0 a v0.1.3.
 5. [x] 2026-11-08 — v0.2.0: ícono propio, inglés, README con capturas, repositorio APT.
 6. [x] 2026-11-08 — v0.2.1: RAW rápidos con el JPEG incrustado.
+11. [x] 2026-11-30 — v0.3.3: sin tooltips en los botones (3.18), publicada.
 10. [x] 2026-11-30 — v0.3.2: animación al rotar (3.17), publicada.
 9. [x] 2026-11-28 — v0.3.1: el visor ofrece el parche (3.16), publicada.
 8. [x] 2026-11-28 — v0.3.0: parche de Flameshot (3.15), publicada.

@@ -16,7 +16,6 @@ class Boton:
     id: str
     rect: QRectF = field(default_factory=QRectF)
     texto: str = ""
-    ayuda: str = ""
     tipo: str = "pildora"        # pildora | icono | flecha_izq | flecha_der | play
     activo: bool = False         # estrella marcada, presentación corriendo
     habilitado: bool = True

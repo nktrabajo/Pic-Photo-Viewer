@@ -186,6 +186,29 @@ if which("exiftran"):
     boton("zoom_1"); esperar(); boton("rot_izq"); esperar(600)
     ok("rotar con zoom vuelve a ajustada", v.zoom is None and v._giro is None and (v.img.width(), v.img.height()) == (w_, h_))
 v.ir_a(4); esperar()
+# tooltips: ninguno en los botones; en el carrete, el nombre de la foto
+from PySide6.QtWidgets import QToolTip
+from visor import ventana as _vent
+tips = []
+class _Tip:
+    showText = staticmethod(lambda p_, t_, *k: tips.append(t_)); hideText = staticmethod(lambda: tips.append(None))
+_vent.QToolTip = _Tip
+v._ubicar_botones()
+from PySide6.QtGui import QMouseEvent
+from PySide6.QtCore import QEvent
+def pasar(c_):
+    c_ = QPointF(c_)
+    v.mouseMoveEvent(QMouseEvent(QEvent.Type.MouseMove, c_, v.mapToGlobal(c_), Qt.MouseButton.NoButton,
+                                 Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+sobre = set()
+for b_ in v.botones:
+    pasar(QPointF(v.width() - 12, 12) if b_.id == "cerrar" else b_.rect.center()); sobre.add(v._hover)
+ok("el puntero pasó por todos los botones", sobre == {("boton", b_.id) for b_ in v.botones})
+ok("botones sin tooltip", tips and not any(tips) and v.cursor().shape() == Qt.CursorShape.PointingHandCursor)
+tips.clear(); i_, r_ = [x for x in v._posiciones_tira() if x[0] == v.indice + 1][0]; pasar(r_.center())
+ok("el carrete sí muestra el nombre", tips == [os.path.basename(v.lista[i_])])
+pasar(v._por_id["play"].rect.center()); ok("del carrete a un botón se oculta", tips[-1] is None)
+_vent.QToolTip = QToolTip
 # clic en tile vecino
 v._ubicar_botones(); pos=[r for i,r in v._posiciones_tira() if i==v.indice+1][0].center().toPoint()
 idx=v.indice; QTest.mouseClick(v, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, pos); esperar()

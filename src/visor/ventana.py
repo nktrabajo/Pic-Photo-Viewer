@@ -257,20 +257,20 @@ class Visor(QWidget):
     def _crear_botones(self):
         B = Boton
         self.botones = [
-            B("zoom_mas", texto="+", ayuda=tr("Acercar (+)")),
-            B("zoom_menos", texto="−", ayuda=tr("Alejar (−)")),
-            B("zoom_1", texto="1:1", ayuda=tr("Tamaño real (1)")),
-            B("editor", texto=tr("Abrir con editor"), ayuda=tr("Abrir con el editor de imágenes (Ctrl+E)")),
-            B("anterior", tipo="flecha_izq", ayuda=tr("Anterior (←)")),
-            B("play", tipo="play", ayuda=tr("Presentación (F5)")),
-            B("siguiente", tipo="flecha_der", ayuda=tr("Siguiente (→)")),
-            B("carpeta", texto=tr("Abrir carpeta"), ayuda=tr("Mostrar la foto en su carpeta")),
-            B("rot_izq", texto="↺", ayuda=tr("Rotar a la izquierda (Ctrl+Mayús+R)")),
-            B("rot_der", texto="↻", ayuda=tr("Rotar a la derecha (Ctrl+R)")),
-            B("estrella", ayuda=tr("Estrella (Ctrl+8)")),
-            B("menu", ayuda=tr("Más opciones")),
-            B("cerrar", tipo="cerrar", ayuda=tr("Cerrar (Esc)")),
-            B("ayuda", tipo="ayuda", ayuda=tr("Atajos de teclado")),
+            B("zoom_mas", texto="+"),
+            B("zoom_menos", texto="−"),
+            B("zoom_1", texto="1:1"),
+            B("editor", texto=tr("Abrir con editor")),
+            B("anterior", tipo="flecha_izq"),
+            B("play", tipo="play"),
+            B("siguiente", tipo="flecha_der"),
+            B("carpeta", texto=tr("Abrir carpeta")),
+            B("rot_izq", texto="↺"),
+            B("rot_der", texto="↻"),
+            B("estrella"),
+            B("menu"),
+            B("cerrar", tipo="cerrar"),
+            B("ayuda", tipo="ayuda"),
         ]
         self._por_id = {b.id: b for b in self.botones}
 
@@ -1047,9 +1047,8 @@ class Visor(QWidget):
         que = self._que_hay(pos)
         if que != self._hover:
             self._hover = que
-            if que[0] == "boton":
-                QToolTip.showText(e.globalPosition().toPoint(), self._por_id[que[1]].ayuda, self)
-            elif que[0] == "tile":
+            # solo el carrete lleva tooltip; en los botones molestaba (3.18)
+            if que[0] == "tile":
                 QToolTip.showText(e.globalPosition().toPoint(), os.path.basename(self.lista[que[1]]), self)
             else:
                 QToolTip.hideText()

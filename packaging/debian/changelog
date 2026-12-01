@@ -1,3 +1,10 @@
+picphotoviewer (0.3.3) unstable; urgency=low
+
+  * No more tooltips on the buttons; only the filmstrip shows the file name.
+  * Sin tooltips en los botones; solo el carrete muestra el nombre de la foto.
+
+ -- Neils Karlson <nktrabajo@gmail.com>  Mon, 30 Nov 2026 23:10:00 -0600
+
 picphotoviewer (0.3.2) unstable; urgency=low
 
   * Rotating a photo is now animated, and no longer flashes "Loading…".
